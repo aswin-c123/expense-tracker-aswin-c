@@ -1,6 +1,6 @@
-# Expense Tracker
+# Morrow — Personal Finance
 
-A simple, responsive expense tracker built with plain **HTML, CSS and JavaScript**. No frameworks or build tools. Data is saved in the browser's Local Storage, so it stays after a page refresh.
+A thoughtful, responsive expense tracker built with plain **HTML, CSS and JavaScript**. No frameworks or build tools. Data is saved in the browser's Local Storage, so it stays after a page refresh.
 
 Live demo: https://expense-tracker-aswin-c.vercel.app/
 
@@ -23,7 +23,7 @@ No installation or server is needed.
 - Add income or expense transactions with amount, category, date and description
 - Edit and delete transactions
 - Total income, total expenses and current balance
-- Filter by type (income / expense) and by category; the summary cards follow the filters
+- Search transactions and filter by type (income / expense) or category; the summary cards follow the active filters
 - Data saved in Local Storage
 - Responsive layout for desktop and mobile
 
@@ -37,7 +37,7 @@ No installation or server is needed.
 ```
 expense-tracker-aswin-c/
 ├── index.html   # page structure
-├── style.css    # styling and responsive layout
+├── globals.css  # design tokens, styling and responsive layout
 ├── script.js    # app logic, Local Storage, validation, chart
 └── README.md
 ```
@@ -54,4 +54,4 @@ expense-tracker-aswin-c/
 - Vanilla JavaScript (ES6+)
 - [Chart.js](https://www.chartjs.org/) for the chart
 - [Font Awesome](https://fontawesome.com/) for icons
-- [Google Fonts](https://fonts.google.com/) (Lato)
+- [Google Fonts](https://fonts.google.com/) (DM Sans and DM Serif Display)
