@@ -14,8 +14,8 @@ const CATEGORIES = {
 
 // Slice colours for the category chart (one per category, in order)
 const CHART_COLORS = [
-  "#4f46e5", "#16a34a", "#f59e0b", "#dc2626", "#0ea5e9",
-  "#a855f7", "#14b8a6", "#f97316", "#64748b", "#ec4899"
+  "#264c38", "#d98364", "#c9a64f", "#758f7c", "#9d84a7",
+  "#7da6a4", "#b77d49", "#6c8d59", "#c26f72", "#647b91"
 ];
 
 /* ---------- 2. Grab the HTML elements we need ---------- */
@@ -36,6 +36,8 @@ const cancelBtn = document.getElementById("cancel-btn");
 
 const filterType = document.getElementById("filter-type");
 const filterCategory = document.getElementById("filter-category");
+const searchInput = document.getElementById("search-transactions");
+const transactionCountEl = document.getElementById("transaction-count");
 
 const monthlySummaryEl = document.getElementById("monthly-summary");
 const chartCanvas = document.getElementById("category-chart");
@@ -322,7 +324,6 @@ function renderSummary(items) {
 }
 
 function renderList(items) {
-  // Newest date first; if dates match, newest added first
   const sorted = [...items].sort(
     (a, b) => b.date.localeCompare(a.date) || b.id - a.id
   );
@@ -331,26 +332,24 @@ function renderList(items) {
     .map(
       (t) => `
       <li class="transaction ${t.type}" data-id="${t.id}">
-        <div>
-          <div class="t-desc">${escapeHTML(t.description)}</div>
-          <div class="t-meta">
-            <i class="fa-solid fa-calendar"></i> ${formatDate(t.date)} · ${escapeHTML(t.category)}
-          </div>
+        <span class="transaction-icon" aria-hidden="true"><i class="fa-solid ${t.type === "income" ? "fa-arrow-down" : "fa-bag-shopping"}"></i></span>
+        <div class="transaction-copy">
+          <p class="t-desc">${escapeHTML(t.description)}</p>
+          <p class="t-meta"><span class="t-category">${escapeHTML(t.category)}</span><span aria-hidden="true">·</span><time datetime="${t.date}">${formatDate(t.date)}</time></p>
         </div>
-        <div class="t-amount">${t.type === "income" ? "+" : "-"}${formatCurrency(t.amount)}</div>
+        <div class="t-amount">${t.type === "income" ? "+" : "−"}${formatCurrency(t.amount)}</div>
         <div class="t-actions">
-          <button type="button" class="btn-edit"><i class="fa-solid fa-pen"></i> Edit</button>
-          <button type="button" class="btn-delete"><i class="fa-solid fa-trash"></i> Delete</button>
+          <button type="button" class="btn-edit" aria-label="Edit transaction"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+          <button type="button" class="btn-delete" aria-label="Delete transaction"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
         </div>
       </li>`
     )
     .join("");
 
-  // Two different empty messages: nothing saved yet vs nothing matches the filters
-  emptyState.textContent =
-    transactions.length === 0
-      ? "No transactions yet."
-      : "No transactions match your filters.";
+  transactionCountEl.textContent = `${items.length} ${items.length === 1 ? "transaction" : "transactions"}`;
+  emptyState.textContent = transactions.length === 0
+    ? "No transactions yet. Add one to get started."
+    : "No transactions match your filters.";
   emptyState.hidden = items.length > 0;
 }
 
@@ -423,10 +422,9 @@ function renderCategoryChart(items) {
     categoryChart = null;
   }
 
-  // Nothing to show
   if (labels.length === 0) {
-    chartCanvas.hidden = true;
-    breakdownList.innerHTML = "<li>No expense data to show.</li>";
+    chartCanvas.parentElement.hidden = true;
+    breakdownList.innerHTML = '<li class="chart-empty">Add an expense to see your category mix here.</li>';
     return;
   }
 
@@ -443,10 +441,11 @@ function renderCategoryChart(items) {
 
   // Chart.js comes from a CDN, so check it actually loaded
   if (typeof Chart === "undefined") {
-    chartCanvas.hidden = true;
+    chartCanvas.parentElement.hidden = true;
     return;
   }
 
+  chartCanvas.parentElement.hidden = false;
   chartCanvas.hidden = false;
   categoryChart = new Chart(chartCanvas, {
     type: "doughnut",
@@ -463,7 +462,7 @@ function renderCategoryChart(items) {
     },
     options: {
       plugins: {
-        legend: { position: "bottom" },
+        legend: { display: false },
         tooltip: {
           callbacks: {
             label: (context) => ` ${context.label}: ${formatCurrency(context.parsed)}`
@@ -476,11 +475,14 @@ function renderCategoryChart(items) {
 
 /* ---------- 8b. Filters ---------- */
 function getFilteredTransactions() {
-  return transactions.filter(
-    (t) =>
+  const query = searchInput.value.trim().toLocaleLowerCase();
+
+  return transactions.filter((t) => {
+    const matchesQuery = !query || `${t.description} ${t.category} ${t.type}`.toLocaleLowerCase().includes(query);
+    return matchesQuery &&
       (filterType.value === "all" || t.type === filterType.value) &&
-      (filterCategory.value === "all" || t.category === filterCategory.value)
-  );
+      (filterCategory.value === "all" || t.category === filterCategory.value);
+  });
 }
 
 function populateFilterCategories() {
@@ -505,6 +507,26 @@ filterType.addEventListener("change", () => {
 });
 
 filterCategory.addEventListener("change", render);
+searchInput.addEventListener("input", render);
+
+document.querySelectorAll(".nav-link").forEach((link) => {
+  link.addEventListener("click", () => {
+    document.querySelectorAll(".nav-link").forEach((item) => {
+      item.classList.remove("active");
+      item.removeAttribute("aria-current");
+    });
+    link.classList.add("active");
+    link.setAttribute("aria-current", "page");
+  });
+});
+
+const todayLabel = document.getElementById("today-label");
+todayLabel.textContent = new Intl.DateTimeFormat("en-IN", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric"
+}).format(new Date());
 
 /* ---------- 9. Start the app ---------- */
 dateInput.value = todayString();
